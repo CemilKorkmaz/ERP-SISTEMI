@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Node
+node_modules/
+web/node_modules/
+.vite/
+
+# Runtime verileri
+data/
+*.sqlite3
+*.db
+backend/app/static/
+web/dist/
+*.log
+
+# Ortam / sırlar
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Geliştirme logları
+.dev-logs/
+
+# TypeScript derleme bilgisi
+*.tsbuildinfo

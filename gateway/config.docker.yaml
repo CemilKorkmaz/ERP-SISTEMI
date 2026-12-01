@@ -1,0 +1,112 @@
+# ---------------------------------------------------------------------------
+# Gateway yapılandırma örneği
+# Kopyalayın:  cp config.example.yaml config.yaml
+# Ortam değişkenleri (MQTT_HOST, MQTT_PORT, ...) bu dosyayı ezer.
+# ---------------------------------------------------------------------------
+id: gw-istanbul-1
+factory: istanbul-1
+name: "Fabrika Bilgisayarı (Docker demo)"
+version: "1.0.0"
+log_level: INFO
+
+cloud:
+  mqtt:
+    host: 127.0.0.1
+    port: 1883
+    username: null            # üretimde broker kullanıcısı
+    password: null
+    client_id: null           # boşsa gateway id kullanılır
+    topic_prefix: erp/v1
+    qos: 1
+    keepalive: 45
+    tls: false                # üretimde MUTLAKA true
+    ca_cert: null
+    insecure_skip_verify: false
+  publish_interval_s: 5       # tampon boşaltma turu
+  batch_size: 120             # tek MQTT mesajında en fazla örnek
+  status_interval_s: 30       # canlılık (retained) mesajı
+
+buffer:
+  path: /app/data/spool.sqlite3
+  max_samples: 500000
+  keep_sent_hours: 48
+
+plc:
+  poll_interval_s: 2          # PLC okuma periyodu
+  reconnect_delay_s: 5
+  timeout_s: 5
+  max_consecutive_errors: 10
+
+status_file: /app/data/status.json
+
+demo:
+  outage_enabled: true        # demo: periyodik ağ kesintisi -> tampon -> telafi
+  outage_every_s: 240
+  outage_duration_s: 40
+
+# ---------------------------------------------------------------------------
+# Fırınlar
+# driver: simulator | modbus | opcua
+# ---------------------------------------------------------------------------
+furnaces:
+  - code: ergitme-01
+    name: "Ergitme Fırını 1"
+    driver: simulator
+    simulator:
+      preset: melting
+      seed: 11
+      target_temperature: 750
+      initial_gas_m3: 2380
+      heat_rate_c_per_min: 6.5
+      hold_minutes: 30
+      tap_minutes: 6
+      idle_minutes: 2
+
+  - code: ergitme-02
+    name: "Ergitme Fırını 2"
+    driver: simulator
+    simulator:
+      preset: melting
+      seed: 22
+      target_temperature: 720
+      initial_gas_m3: 2100
+      heat_rate_c_per_min: 5.8
+      hold_minutes: 35
+
+  - code: homojen-01
+    name: "Homojenleştirme Fırını 1"
+    driver: simulator
+    simulator:
+      preset: homogenizing
+      seed: 33
+      target_temperature: 560
+      initial_gas_m3: 1970
+      heat_rate_c_per_min: 4.2
+      hold_minutes: 45
+      tap_minutes: 5
+      idle_minutes: 4
+
+# --- Gerçek PLC örnekleri (docs/PLC-GATEWAY.md) ---------------------------
+#  - code: ergitme-03
+#    name: "Ergitme Fırını 3"
+#    driver: modbus
+#    modbus:
+#      host: 10.10.0.21        # OT ağındaki PLC
+#      port: 502
+#      unit: 1
+#      registers:
+#        temperature:        { address: 100, type: uint16, scale: 0.1, unit: "°C" }
+#        target_temperature: { address: 101, type: uint16, scale: 0.1, unit: "°C" }
+#        burner:             { address: 110, type: uint16, bool_from: nonzero }
+#        gas_flow:           { address: 120, type: uint32, scale: 0.01, unit: "m³/h" }
+#
+#  - code: homogen-02
+#    driver: opcua
+#    opcua:
+#      endpoint: "opc.tcp://10.10.0.31:4840"
+#      security: basic256sha256
+#      nodes:
+#        temperature: "ns=2;s=Channel1.Device1.Temperature"
+#        target_temperature: "ns=2;s=Channel1.Device1.SetPoint"
+#        burner: "ns=2;s=Channel1.Device1.Burner"
+#        gas_flow: "ns=2;s=Channel1.Device1.GasFlow"
