@@ -1,0 +1,7 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+# FastAPI'nin Depends() varsayılan parametre kalıbı bilinçli kullanılıyor.
+ignore = ["B008", "E501", "UP017", "UP041"]

@@ -1,0 +1,93 @@
+# ---------------------------------------------------------------------------
+# Tek komutla tam sistem: MQTT broker + PostgreSQL + ERP (API/Web) + Gateway
+#
+#   docker compose up -d --build      -> http://localhost:8000
+#   docker compose logs -f backend
+#
+# Sahada gateway gerçek fabrika bilgisayarında çalışır; buradaki `gateway`
+# servisi simülatördür. Gerçek PLC için gateway/config.docker.yaml içindeki
+# driver ayarlarını değiştirin (docs/PLC-GATEWAY.md).
+# ---------------------------------------------------------------------------
+name: firin-erp
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqtt-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -t '$$SYS/#' -C 1 -W 3 >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-erp}
+      POSTGRES_USER: ${POSTGRES_USER:-erp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erp-dev-pass}
+      TZ: Europe/Istanbul
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-erp} -d ${POSTGRES_DB:-erp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+    environment:
+      ENV: ${ENV:-dev}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-erp}:${POSTGRES_PASSWORD:-erp-dev-pass}@db:5432/${POSTGRES_DB:-erp}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-720}
+      MQTT_HOST: mqtt
+      MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_TLS: "false"
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    ports:
+      - "8000:8000"
+
+  gateway:
+    build:
+      context: ./gateway
+    restart: unless-stopped
+    depends_on:
+      mqtt:
+        condition: service_started
+      backend:
+        condition: service_started
+    environment:
+      GATEWAY_ID: gw-istanbul-1
+      FACTORY_CODE: istanbul-1
+      MQTT_HOST: mqtt
+      MQTT_PORT: 1883
+      LOG_LEVEL: INFO
+    volumes:
+      - ./gateway/config.docker.yaml:/app/config.yaml:ro
+      - gateway-data:/app/data
+
+volumes:
+  mqtt-data:
+  pg-data:
+  gateway-data:

@@ -1,0 +1,12 @@
+# Docker olmadan yerel geliştirme için saf Python MQTT broker (amqtt).
+# Çalıştırma:  amqtt -c infra/dev/broker.amqtt.yaml
+# Üretimde Eclipse Mosquitto / EMQX kullanın (infra/mosquitto).
+listeners:
+  default:
+    type: tcp
+    bind: 0.0.0.0:1883
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true
+  amqtt.plugins.sys.broker.BrokerSysPlugin:
+    sys_interval: 30
