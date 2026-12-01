@@ -138,11 +138,37 @@ tampondaki kayıt sayısı**, son görülme. Altta sistemin akış şeması var.
 
 ## 9. API ve entegrasyon
 
-- Swagger: <http://localhost:8000/docs> → `POST /api/auth/login` ile token alın,
-  sağ üstte **Authorize** → token. Tüm uçları oradan deneyebilirsiniz.
+### Swagger'da giriş yapmak (Authorize)
+
+<http://localhost:8000/docs> → sağ üstteki **Authorize** düğmesi:
+
+| Alan | Değer |
+|---|---|
+| `username` | `admin` |
+| `password` | `admin123` |
+| `client_id` / `client_secret` | **boş bırakın** (sistemde OAuth2 istemci kaydı yok) |
+| Scopes | boş bırakın |
+| Client credentials location | **Authorization header** (varsayılan) |
+
+**Authorize** → **Close**. Kilit ikonları kapanır; artık her ucun **Try it out** düğmesi
+çalışır. Token `ACCESS_TOKEN_MINUTES` (varsayılan 12 saat) boyunca geçerlidir.
+Yeniden giriş için Authorize → **Logout**.
+
+> Bu pencere OAuth2 "password" akışını kullanır: form verisi
+> `POST /api/auth/token` ucuna gider. Web arayüzü ise JSON kullanan
+> `POST /api/auth/login` ucunu kullanır; ikisi de aynı hesaplarla çalışır.
+
+### Diğer araçlar
+
 - Sağlık: <http://localhost:8000/api/health> (veritabanı, MQTT, sayaçlar)
 - Gateway testi: `python -m gateway check --config gateway/config.demo.yaml`
   (her fırın için PLC'ye bağlanıp tek okuma yapar, değerleri yazar)
+- Terminalden token almak:
+  ```bash
+  curl -s -X POST localhost:8000/api/auth/login \
+    -H 'Content-Type: application/json' \
+    -d '{"username":"admin","password":"admin123"}'
+  ```
 
 ## 10. Bu demo ne DEĞİL?
 

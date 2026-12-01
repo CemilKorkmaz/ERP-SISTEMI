@@ -15,7 +15,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +25,7 @@ from .db import get_session
 from .models import User
 
 PBKDF2_ITERATIONS = 200_000
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -77,7 +77,9 @@ def decode_token(token: str) -> dict:
 
 
 async def get_current_user(
-    token: str | None = Depends(oauth2_scheme),
+    # `Security(...)` kullanılır: OpenAPI'de güvenlik şeması işaretlenir ve
+    # Swagger UI, Authorize sonrası isteklerde `Authorization: Bearer ...` gönderir.
+    token: str | None = Security(oauth2_scheme),
     session: AsyncSession = Depends(get_session),
 ) -> User:
     if not token:
