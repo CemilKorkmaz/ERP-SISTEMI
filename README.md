@@ -155,7 +155,7 @@ gateway/            Saha ajanı (PLC okuma + tampon + MQTT)
   tests/            pytest (7 test)
 web/                React + TypeScript + Vite + Recharts
 infra/              mosquitto (Docker) ve amqtt (yerel) yapılandırmaları
-scripts/            dev.sh, windows/ (EXE + servis kurulumu)
+scripts/            dev.sh, demo_alarm.py, windows/ (EXE + servis kurulumu)
 docs/               mimari, protokol, kurulum, güvenlik, yol haritası
 ```
 
@@ -176,6 +176,7 @@ setpoint gönderimi. Adım adım kontrol listesi: [PLC & Gateway](docs/PLC-GATEW
 
 ## Dokümanlar
 
+- [Demo rehberi — neler yapabilirsiniz](docs/DEMO.md)
 - [Mimari ve veri modeli](docs/ARCHITECTURE.md)
 - [MQTT protokolü](docs/MQTT-PROTOCOL.md)
 - [PLC bağlantısı ve gateway kurulumu](docs/PLC-GATEWAY.md)
