@@ -171,3 +171,33 @@ async def test_kullanici_listesi_admin_only(client):
     )
     assert created.status_code == 201
     assert created.json()["role"] == "manager"
+
+
+async def test_oauth2_form_ile_token_alinir(client):
+    """Swagger 'Authorize' penceresi form-urlencoded gönderir; bu akış çalışmalı."""
+    response = await client.post(
+        "/api/auth/token",
+        data={"username": "admin", "password": "admin123", "grant_type": "password"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert body["access_token"]
+    assert body["user"]["username"] == "admin"
+
+    overview = await client.get("/api/overview", headers=bearer(body["access_token"]))
+    assert overview.status_code == 200
+
+    wrong = await client.post(
+        "/api/auth/token", data={"username": "admin", "password": "yanlis"}
+    )
+    assert wrong.status_code == 401
+
+
+async def test_acikapi_guvenlik_semasi(client):
+    """Swagger'ın gördüğü şema: OAuth2 password flow /api/auth/token'a işaret eder."""
+    schema = (await client.get("/openapi.json")).json()
+    flows = schema["components"]["securitySchemes"]["OAuth2PasswordBearer"]["flows"]
+    assert flows["password"]["tokenUrl"] == "/api/auth/token"
+    operation = schema["paths"]["/api/overview"]["get"]
+    assert operation.get("security") == [{"OAuth2PasswordBearer": []}]
